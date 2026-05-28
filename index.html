@@ -1,0 +1,738 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0"/>
+<title>BarandaBrain – Picks IA</title>
+<script src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+<script src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+<script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+<link rel="preconnect" href="https://fonts.googleapis.com"/>
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@300;400;600;700;800&family=Barlow+Condensed:wght@400;600;700;900&display=swap" rel="stylesheet"/>
+<style>
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+:root{
+  --bg:#050509;--s1:#0b0b15;--s2:#10101c;
+  --b1:#ffffff08;--b2:#ffffff14;
+  --tx:#cccce0;--mu:#3a3a58;--di:#1a1a2c;
+  --gr:#34d399;--ye:#fbbf24;--or:#f97316;--re:#f43f5e;--bl:#3b82f6;--pu:#8b5cf6;
+  --fm:"JetBrains Mono",monospace;--fd:"Barlow Condensed",sans-serif;
+}
+html,body{height:100%;background:var(--bg);color:var(--tx);font-family:var(--fm);overflow-x:hidden}
+::-webkit-scrollbar{width:3px}
+::-webkit-scrollbar-track{background:var(--bg)}
+::-webkit-scrollbar-thumb{background:var(--di);border-radius:2px}
+@keyframes spin{to{transform:rotate(360deg)}}
+@keyframes blink{0%,100%{opacity:1}50%{opacity:.15}}
+@keyframes fadeUp{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+@keyframes scanH{0%{left:-60%}100%{left:110%}}
+@keyframes glowPulse{0%,100%{opacity:.6}50%{opacity:1}}
+</style>
+</head>
+<body>
+<div id="root"></div>
+<script type="text/babel">
+const { useState, useEffect, useRef, useCallback } = React;
+
+const LOGO_SRC = "data:image/png;base64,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";
+
+const TODAY_FULL = new Date().toLocaleDateString("es-ES", {
+  weekday:"long", day:"numeric", month:"long", year:"numeric"
+});
+const TODAY_ISO = new Date().toISOString().split("T")[0];
+const NOW_TS = () => new Date().toLocaleTimeString("es-ES", {hour:"2-digit",minute:"2-digit",second:"2-digit"});
+
+const INTERVALS = [
+  {label:"1m", ms:60000},
+  {label:"3m", ms:180000},
+  {label:"10m",ms:600000},
+];
+
+const sportIcon = (s="") => {
+  const m={football:"⚽",soccer:"⚽",basketball:"🏀",tennis:"🎾",
+    tabletennis:"🏓","tenis de mesa":"🏓",baseball:"⚾",hockey:"🏒",
+    volleyball:"🏐",rugby:"🏉",mma:"🥊",boxing:"🥊",esports:"🎮",
+    golf:"⛳",motorsport:"🏎️",cricket:"🏏",cycling:"🚴"};
+  const k=s.toLowerCase();
+  for(const [key,v] of Object.entries(m)) if(k.includes(key)) return v;
+  return "🏆";
+};
+
+const clampStake = (v) => {
+  const n=parseInt(v,10);
+  if(isNaN(n)||n<1) return 1;
+  return n>10?10:n;
+};
+
+const normPick = (p) => ({
+  id: p.id||Math.random().toString(36).slice(2),
+  sport: p.sport||"unknown",
+  league: p.league||"—",
+  match: p.match||"—",
+  time: p.time||"",
+  type: ["value_bet","broken_odds","combined","simple","live"].includes(p.type)?p.type:"simple",
+  pick: p.pick||"—",
+  reason: p.reason||"",
+  probability: Math.max(0,Math.min(100,Number(p.probability)||0)),
+  bestOdds: String(p.bestOdds||"—"),
+  bestBook: p.bestBook||"—",
+  impliedProb: Math.max(0,Math.min(100,Number(p.impliedProb)||0)),
+  edge: Number(p.edge)||0,
+  stake: clampStake(p.stake),
+  oddsComparison: Array.isArray(p.oddsComparison)?p.oddsComparison:[],
+  combinedLegs: Array.isArray(p.combinedLegs)?p.combinedLegs:null,
+  totalOdds: p.totalOdds||null,
+  sources: Array.isArray(p.sources)?p.sources:[],
+  confidence: ["high","medium","low"].includes(p.confidence)?p.confidence:"medium",
+  isLive: Boolean(p.isLive),
+});
+
+const normBroken = (b) => ({
+  id: b.id||Math.random().toString(36).slice(2),
+  sport: b.sport||"unknown",
+  match: b.match||"—",
+  time: b.time||"",
+  selection: b.selection||"—",
+  brokenBook: b.brokenBook||"—",
+  brokenOdds: String(b.brokenOdds||"—"),
+  marketOdds: String(b.marketOdds||"—"),
+  estimatedProb: Math.max(0,Math.min(100,Number(b.estimatedProb)||0)),
+  impliedBroken: Math.max(0,Math.min(100,Number(b.impliedBroken)||0)),
+  edge: Number(b.edge)||0,
+  explanation: b.explanation||"",
+});
+
+// ── PARSE MEJORADO ──
+function parseAPIResponse(data) {
+  if(!data||!data.content) throw new Error("Respuesta vacía de la API de Anthropic.");
+
+  // Recoge todos los bloques de texto (puede haber tool_use, tool_result antes)
+  const texts = data.content.filter(b=>b.type==="text");
+
+  if(texts.length===0) {
+    // Diagnóstico: qué tipos llegaron
+    const tipos = data.content.map(b=>b.type).join(", ");
+    const stopReason = data.stop_reason||"desconocido";
+    throw new Error(
+      `La IA terminó sin producir texto final.\n` +
+      `Razón de parada: "${stopReason}"\n` +
+      `Bloques recibidos: ${tipos}\n` +
+      `Esto ocurre cuando la búsqueda web agota los tokens o Claude devuelve solo tool_use. Reintenta — suele resolverse solo.`
+    );
+  }
+
+  const raw = texts.map(b=>b.text).join("\n");
+
+  // Intenta extraer JSON del texto (puede tener markdown, explicaciones, etc.)
+  const extractJSON = (str) => {
+    // 1. Busca bloques de código JSON
+    const codeMatch = str.match(/```(?:json)?\s*([\s\S]*?)```/);
+    if(codeMatch) {
+      try { return JSON.parse(codeMatch[1].trim()); } catch(e){}
+    }
+    // 2. Busca el primer { ... } equilibrado
+    let depth=0, start=-1;
+    for(let i=0;i<str.length;i++){
+      if(str[i]==="{"){if(depth===0)start=i;depth++;}
+      else if(str[i]==="}"){depth--;if(depth===0&&start>=0){
+        try{ return JSON.parse(str.slice(start,i+1)); }catch(e){start=-1;}
+      }}
+    }
+    return null;
+  };
+
+  const parsed = extractJSON(raw);
+
+  if(!parsed) {
+    // Muestra los primeros 300 chars de la respuesta para ayudar al debug
+    const preview = raw.replace(/\n/g," ").slice(0,300);
+    throw new Error(
+      `No se encontró JSON válido en la respuesta.\n` +
+      `Inicio de la respuesta recibida: "${preview}..."\n` +
+      `Puede que la IA haya respondido en texto libre. Reintenta.`
+    );
+  }
+
+  return {
+    picks: (Array.isArray(parsed.picks)?parsed.picks:[]).map(normPick),
+    brokenOdds: (Array.isArray(parsed.brokenOdds)?parsed.brokenOdds:[]).map(normBroken),
+    summary: parsed.summary||"",
+  };
+}
+
+// ── PROMPT ──
+function buildPrompt() {
+  return `Today is ${TODAY_FULL} (${TODAY_ISO}). You are a professional sports betting analyst with real-time web search.
+
+Search NOW for today\'s best bets:
+1. "best sports bets today ${TODAY_ISO}" and "value bets football basketball tennis today"
+2. "partidos hoy ${TODAY_ISO} predicciones tipster picks"
+3. Odds on Bet365, Winamax, Retabet, Pinnacle, Betfair for today
+4. "broken odds today" "dropped odds ${TODAY_ISO}"
+5. Stats, form, H2H, injuries for top matches found
+
+CRITICAL: Return ONLY a valid JSON object. No markdown, no backticks, no explanation. Start directly with { and end with }.
+
+{"picks":[{"id":"p1","sport":"football","league":"La Liga","match":"Team A vs Team B","time":"21:00","type":"value_bet","pick":"Team A Win","reason":"Detailed analysis here","probability":65,"bestOdds":"2.10","bestBook":"Pinnacle","impliedProb":48,"edge":17,"stake":7,"oddsComparison":[{"book":"Bet365","odds":"2.00"},{"book":"Pinnacle","odds":"2.10"}],"combinedLegs":null,"totalOdds":null,"sources":["sofascore","pinnacle"],"confidence":"high","isLive":false}],"brokenOdds":[],"summary":"Brief summary here for ${TODAY_ISO}"}
+
+Rules: stake 1-10 integer. Only include edge>5 for picks or edge>15 for broken odds. Return ONLY JSON.`;
+}
+
+// ── MICRO COMPONENTS ──
+function Dot({color,blink}){
+  return <span style={{display:"inline-block",width:7,height:7,borderRadius:"50%",
+    background:color,flexShrink:0,
+    animation:blink?"blink 1.1s ease infinite":"none",
+    boxShadow:`0 0 5px ${color}`}}/>;
+}
+
+function Chip({text,color}){
+  return <span style={{fontFamily:"var(--fd)",fontSize:9,fontWeight:900,letterSpacing:1.8,
+    color,background:color+"18",border:`1px solid ${color}30`,
+    borderRadius:3,padding:"2px 7px",lineHeight:1,whiteSpace:"nowrap"}}>{text}</span>;
+}
+
+function StakeBar({v=1}){
+  const val=clampStake(v);
+  const c=val>=8?"var(--gr)":val>=6?"var(--ye)":val>=4?"var(--or)":"var(--re)";
+  return <div style={{minWidth:68}}>
+    <div style={{display:"flex",gap:2,marginBottom:3}}>
+      {Array.from({length:10},(_,i)=>(
+        <div key={i} style={{flex:1,height:3,borderRadius:2,
+          background:i<val?c:"var(--di)",
+          boxShadow:i<val?`0 0 4px ${c}`:"none"}}/>
+      ))}
+    </div>
+    <div style={{display:"flex",justifyContent:"space-between",alignItems:"baseline"}}>
+      <span style={{fontSize:8,color:"var(--mu)",letterSpacing:1}}>STAKE</span>
+      <span style={{fontFamily:"var(--fm)",fontSize:18,fontWeight:800,color:c,lineHeight:1}}>
+        {val}<span style={{fontSize:9,color:"var(--di)"}}>╱10</span>
+      </span>
+    </div>
+  </div>;
+}
+
+function Ring({prob=0,color}){
+  const p=Math.max(0,Math.min(100,prob));
+  const c=color||(p>=65?"var(--gr)":p>=50?"var(--ye)":"var(--re)");
+  const r=20,sw=3.5,circ=2*Math.PI*r,dash=(p/100)*circ;
+  return <div style={{position:"relative",width:50,height:50,flexShrink:0}}>
+    <svg width={50} height={50} style={{transform:"rotate(-90deg)"}}>
+      <circle cx={25} cy={25} r={r} fill="none" stroke="var(--di)" strokeWidth={sw}/>
+      <circle cx={25} cy={25} r={r} fill="none" stroke={c} strokeWidth={sw}
+        strokeDasharray={`${dash} ${circ}`} strokeLinecap="round"
+        style={{filter:`drop-shadow(0 0 3px ${c})`,transition:"stroke-dasharray .8s ease"}}/>
+    </svg>
+    <div style={{position:"absolute",inset:0,display:"flex",flexDirection:"column",
+      alignItems:"center",justifyContent:"center"}}>
+      <span style={{fontSize:11,fontWeight:800,color:c,lineHeight:1}}>{p}%</span>
+      <span style={{fontSize:7,color:"var(--mu)",letterSpacing:.5}}>PROB</span>
+    </div>
+  </div>;
+}
+
+function Spinner(){
+  return <div style={{display:"flex",flexDirection:"column",alignItems:"center",gap:16,padding:"48px 20px"}}>
+    <div style={{position:"relative",width:44,height:44}}>
+      <div style={{position:"absolute",inset:0,borderRadius:"50%",border:"2px solid var(--di)",
+        borderTopColor:"var(--bl)",animation:"spin .8s linear infinite"}}/>
+      <div style={{position:"absolute",inset:8,borderRadius:"50%",border:"2px solid var(--di)",
+        borderTopColor:"var(--gr)",animation:"spin 1.3s linear infinite reverse"}}/>
+    </div>
+    <div style={{textAlign:"center"}}>
+      <div style={{fontSize:11,color:"var(--bl)",letterSpacing:3,marginBottom:8}}>ANALIZANDO</div>
+      <div style={{fontSize:9,color:"var(--mu)",letterSpacing:1,lineHeight:2}}>
+        Buscando partidos de hoy...<br/>
+        Comparando cuotas en tiempo real...<br/>
+        Tipsters · Estadísticas · Cuotas rotas
+      </div>
+    </div>
+  </div>;
+}
+
+function ErrorBox({msg}){
+  const lines = msg.split("\n");
+  const title = lines[0];
+  const details = lines.slice(1).join("\n");
+  return <div style={{background:"var(--re)08",border:"1px solid var(--re)30",
+    borderRadius:8,padding:"12px 14px",marginBottom:10}}>
+    <div style={{fontWeight:700,marginBottom:6,color:"var(--re)",fontSize:12,display:"flex",alignItems:"center",gap:6}}>
+      <span>⚠</span><span>ERROR</span>
+    </div>
+    <div style={{fontSize:12,color:"var(--re)",marginBottom:6,lineHeight:1.5}}>{title}</div>
+    {details && <div style={{fontSize:10,color:"#c08090",lineHeight:1.8,
+      background:"var(--s1)",borderRadius:6,padding:"8px 10px",
+      borderLeft:"2px solid var(--re)30",whiteSpace:"pre-wrap"}}>{details}</div>}
+    <div style={{fontSize:9,color:"var(--mu)",marginTop:8,letterSpacing:.5}}>
+      💡 Pulsa SCAN para reintentar
+    </div>
+  </div>;
+}
+
+function BrokenCard({item,idx}){
+  const [vis,setVis]=useState(false);
+  const [open,setOpen]=useState(false);
+  useEffect(()=>{const t=setTimeout(()=>setVis(true),idx*90);return()=>clearTimeout(t);},[idx]);
+  return <div onClick={()=>setOpen(o=>!o)} style={{
+    background:"linear-gradient(135deg,#100407,#180509)",
+    border:"1px solid var(--re)",borderLeft:"3px solid var(--re)",
+    borderRadius:10,padding:"13px",
+    opacity:vis?1:0,transform:vis?"none":"translateX(-10px)",
+    transition:"all .4s cubic-bezier(.22,.68,0,1.2)",
+    cursor:"pointer",position:"relative",overflow:"hidden"}}>
+    <div style={{position:"absolute",top:0,width:"50%",height:"1px",
+      background:"linear-gradient(90deg,transparent,var(--re),transparent)",
+      animation:"scanH 2.5s linear infinite"}}/>
+    <div style={{display:"flex",gap:5,alignItems:"center",marginBottom:8,flexWrap:"wrap"}}>
+      <Chip text="⚡ CUOTA ROTA" color="var(--re)"/>
+      <Dot color="var(--re)" blink/>
+      <span style={{fontSize:9,color:"var(--mu)"}}>{sportIcon(item.sport)} {item.brokenBook}</span>
+      {item.time&&<span style={{fontSize:8,color:"var(--di)"}}>{item.time}</span>}
+    </div>
+    <div style={{fontFamily:"var(--fd)",fontSize:15,fontWeight:700,color:"#f0d0d8",lineHeight:1.2,marginBottom:3}}>{item.match}</div>
+    <div style={{fontSize:10,color:"var(--mu)",marginBottom:10}}>{item.selection}</div>
+    <div style={{display:"flex",gap:8}}>
+      <div style={{flex:1,background:"#ffffff06",borderRadius:7,padding:"8px",textAlign:"center"}}>
+        <div style={{fontSize:8,color:"var(--mu)",letterSpacing:1,marginBottom:2}}>CUOTA ROTA</div>
+        <div style={{fontFamily:"var(--fm)",fontSize:22,fontWeight:900,color:"var(--re)",lineHeight:1}}>{item.brokenOdds}</div>
+        <div style={{fontSize:8,color:"var(--di)",marginTop:2}}>{item.impliedBroken}% impl.</div>
+      </div>
+      <div style={{flex:1,background:"#071510",border:"1px solid #34d39920",borderRadius:7,padding:"8px",textAlign:"center"}}>
+        <div style={{fontSize:8,color:"var(--gr)",letterSpacing:1,marginBottom:2}}>MERCADO</div>
+        <div style={{fontFamily:"var(--fm)",fontSize:22,fontWeight:900,color:"var(--gr)",lineHeight:1}}>{item.marketOdds}</div>
+        <div style={{fontSize:8,color:"var(--di)",marginTop:2}}>{item.estimatedProb}% real</div>
+      </div>
+      <div style={{background:"var(--re)15",border:"1px solid var(--re)25",borderRadius:7,
+        padding:"8px 10px",textAlign:"center",display:"flex",flexDirection:"column",justifyContent:"center"}}>
+        <div style={{fontSize:8,color:"var(--re)",letterSpacing:1}}>EDGE</div>
+        <div style={{fontFamily:"var(--fm)",fontSize:18,fontWeight:900,color:"var(--re)",lineHeight:1.1}}>+{item.edge}%</div>
+      </div>
+    </div>
+    {open&&item.explanation&&(
+      <div style={{marginTop:10,background:"var(--s1)",borderRadius:7,padding:"10px 12px",
+        borderLeft:"2px solid var(--re)30",fontSize:11,color:"#c8a0a8",lineHeight:1.8,
+        animation:"fadeUp .3s ease"}}>
+        <div style={{fontSize:8,color:"var(--re)",letterSpacing:1,marginBottom:5}}>ANÁLISIS</div>
+        {item.explanation}
+      </div>
+    )}
+    <div style={{textAlign:"right",marginTop:6,fontSize:8,color:"var(--di)",letterSpacing:1}}>
+      {open?"▲ CERRAR":"▼ VER ANÁLISIS"}
+    </div>
+  </div>;
+}
+
+function PickCard({item,idx}){
+  const [vis,setVis]=useState(false);
+  const [open,setOpen]=useState(false);
+  useEffect(()=>{const t=setTimeout(()=>setVis(true),idx*65);return()=>clearTimeout(t);},[idx]);
+  const TC={
+    value_bet:{label:"VALUE BET",color:"var(--gr)"},
+    broken_odds:{label:"CUOTA ROTA",color:"var(--re)"},
+    combined:{label:"COMBINADA",color:"var(--ye)"},
+    simple:{label:"SIMPLE",color:"var(--bl)"},
+    live:{label:"EN VIVO",color:"var(--re)"},
+  };
+  const tc=TC[item.type]||TC.simple;
+  return <div onClick={()=>setOpen(o=>!o)} style={{
+    background:"var(--s2)",
+    border:`1px solid ${item.stake>=7?tc.color+"28":"var(--b1)"}`,
+    borderRadius:10,padding:"13px",
+    opacity:vis?1:0,transform:vis?"none":"translateY(10px)",
+    transition:"all .38s cubic-bezier(.22,.68,0,1.2)",
+    cursor:"pointer",position:"relative",overflow:"hidden"}}>
+    {item.stake>=7&&<div style={{position:"absolute",top:0,left:0,right:0,height:2,
+      background:`linear-gradient(90deg,transparent,${tc.color},transparent)`}}/>}
+    <div style={{display:"flex",gap:10,alignItems:"flex-start"}}>
+      <div style={{flex:1,minWidth:0}}>
+        <div style={{display:"flex",gap:5,flexWrap:"wrap",alignItems:"center",marginBottom:6}}>
+          <Chip text={tc.label} color={tc.color}/>
+          {item.confidence==="high"&&<Chip text="ALTA CONF" color="var(--gr)"/>}
+          {item.isLive&&<Chip text="● VIVO" color="var(--re)"/>}
+          <span style={{fontSize:9,color:"var(--mu)"}}>{sportIcon(item.sport)} {item.league}</span>
+          {item.time&&<span style={{fontSize:8,color:"var(--di)"}}>{item.time}</span>}
+        </div>
+        <div style={{fontFamily:"var(--fd)",fontSize:15,fontWeight:700,color:"var(--tx)",lineHeight:1.2,marginBottom:5}}>{item.match}</div>
+        <div style={{fontSize:11,color:tc.color,fontWeight:600,marginBottom:8,display:"flex",alignItems:"center",gap:4}}>
+          <span>→</span>{item.pick}
+        </div>
+        {item.oddsComparison.length>0&&(
+          <div style={{display:"flex",gap:4,flexWrap:"wrap",marginBottom:6}}>
+            {item.oddsComparison.slice(0,4).map((o,i)=>{
+              const best=o.book===item.bestBook;
+              return <div key={i} style={{background:best?tc.color+"12":"var(--s1)",
+                border:`1px solid ${best?tc.color+"35":"var(--b1)"}`,
+                borderRadius:5,padding:"3px 8px"}}>
+                <div style={{fontSize:8,color:"var(--mu)",letterSpacing:.5}}>{o.book}</div>
+                <div style={{fontFamily:"var(--fm)",fontSize:13,fontWeight:700,color:best?tc.color:"var(--tx)"}}>{o.odds}</div>
+              </div>;
+            })}
+          </div>
+        )}
+        {item.edge>0&&<div style={{display:"inline-flex",alignItems:"center",gap:4,
+          background:"var(--gr)08",border:"1px solid var(--gr)20",
+          borderRadius:4,padding:"2px 8px"}}>
+          <Dot color="var(--gr)"/>
+          <span style={{fontSize:9,color:"var(--gr)",fontWeight:700}}>
+            +{item.edge}% EDGE · {item.bestOdds} en {item.bestBook}
+          </span>
+        </div>}
+      </div>
+      <div style={{display:"flex",flexDirection:"column",alignItems:"flex-end",gap:8,flexShrink:0}}>
+        <Ring prob={item.probability} color={tc.color}/>
+        <StakeBar v={item.stake}/>
+      </div>
+    </div>
+    {open&&<div style={{marginTop:10,borderTop:"1px solid var(--b1)",paddingTop:10,animation:"fadeUp .3s ease"}}>
+      {item.reason&&<div style={{background:"var(--s1)",borderRadius:8,padding:"10px 12px",
+        borderLeft:`3px solid ${tc.color}40`,marginBottom:10}}>
+        <div style={{fontSize:8,color:tc.color,letterSpacing:1,marginBottom:5}}>ANÁLISIS & MOTIVO</div>
+        <div style={{fontSize:11,color:"#a0a0c0",lineHeight:1.85}}>{item.reason}</div>
+      </div>}
+      {item.combinedLegs&&item.combinedLegs.length>0&&(
+        <div style={{background:"var(--s1)",borderRadius:8,padding:"10px 12px",marginBottom:10}}>
+          <div style={{fontSize:8,color:"var(--ye)",letterSpacing:1,marginBottom:8}}>SELECCIONES COMBINADA</div>
+          {item.combinedLegs.map((leg,i)=>(
+            <div key={i} style={{display:"flex",justifyContent:"space-between",alignItems:"center",
+              padding:"5px 0",borderBottom:i<item.combinedLegs.length-1?"1px solid var(--b1)":"none",fontSize:11}}>
+              <div>
+                <span style={{fontSize:9,color:"var(--mu)"}}>{sportIcon(leg.sport||"")} </span>
+                <span style={{color:"var(--tx)"}}>{leg.match}</span>
+                <span style={{color:"var(--ye)",marginLeft:5}}>→ {leg.pick}</span>
+              </div>
+              <span style={{fontFamily:"var(--fm)",color:"var(--ye)",fontWeight:700,marginLeft:8,flexShrink:0}}>{leg.odds}</span>
+            </div>
+          ))}
+          <div style={{display:"flex",justifyContent:"space-between",paddingTop:8}}>
+            <span style={{fontSize:9,color:"var(--mu)",letterSpacing:1}}>CUOTA TOTAL</span>
+            <span style={{fontFamily:"var(--fm)",fontSize:20,fontWeight:900,color:"var(--ye)"}}>{item.totalOdds}</span>
+          </div>
+        </div>
+      )}
+      {item.sources.length>0&&<div style={{display:"flex",gap:4,flexWrap:"wrap"}}>
+        <span style={{fontSize:8,color:"var(--di)",letterSpacing:1,alignSelf:"center"}}>FUENTES:</span>
+        {item.sources.map((s,i)=>(
+          <span key={i} style={{fontSize:8,color:"var(--mu)",background:"var(--s1)",
+            border:"1px solid var(--b1)",borderRadius:3,padding:"1px 6px"}}>{s}</span>
+        ))}
+      </div>}
+    </div>}
+    <div style={{textAlign:"right",marginTop:6,fontSize:8,color:"var(--di)",letterSpacing:1}}>
+      {open?"▲ CERRAR":"▼ ANÁLISIS COMPLETO"}
+    </div>
+  </div>;
+}
+
+function StatusBar({scanning,lastScan,autoOn,countdown}){
+  return <div style={{display:"flex",alignItems:"center",gap:8,padding:"5px 13px",
+    background:"var(--s1)",borderBottom:"1px solid var(--b1)",
+    fontSize:9,letterSpacing:1,overflowX:"auto",whiteSpace:"nowrap"}}>
+    <Dot color={scanning?"var(--ye)":"var(--gr)"} blink={scanning}/>
+    <span style={{color:scanning?"var(--ye)":"var(--gr)",fontWeight:700}}>
+      {scanning?"ANALIZANDO":"EN LÍNEA"}
+    </span>
+    {lastScan&&<><span style={{color:"var(--di)"}}>·</span><span style={{color:"var(--mu)"}}>ÚLT: {lastScan}</span></>}
+    {autoOn&&countdown>0&&<><span style={{color:"var(--di)"}}>·</span><span style={{color:"var(--mu)"}}>PRÓX: {countdown}s</span></>}
+    <span style={{marginLeft:"auto",color:"var(--di)"}}>{TODAY_ISO}</span>
+  </div>;
+}
+
+// ── MAIN APP ──
+function App(){
+  const [picks,setPicks]=useState([]);
+  const [broken,setBroken]=useState([]);
+  const [summary,setSummary]=useState("");
+  const [scanning,setScanning]=useState(false);
+  const [error,setError]=useState(null);
+  const [lastScan,setLastScan]=useState(null);
+  const [tab,setTab]=useState("all");
+  const [autoOn,setAutoOn]=useState(false);
+  const [autoIdx,setAutoIdx]=useState(1);
+  const [countdown,setCountdown]=useState(0);
+  const [scanN,setScanN]=useState(0);
+  const [log,setLog]=useState([]);
+  const timerRef=useRef(null);
+  const cdRef=useRef(null);
+  const nextRef=useRef(0);
+
+  const pushLog=(msg,type="info")=>{
+    const c={info:"var(--bl)",ok:"var(--gr)",warn:"var(--ye)",err:"var(--re)"};
+    setLog(p=>[{msg,color:c[type]||"var(--mu)",ts:NOW_TS()},...p.slice(0,79)]);
+  };
+
+  const doScan=useCallback(async()=>{
+    if(scanning) return;
+    setScanning(true);
+    setError(null);
+    pushLog("Iniciando análisis con búsqueda web...","info");
+
+    try{
+      const res=await fetch("https://api.anthropic.com/v1/messages",{
+        method:"POST",
+        headers:{"Content-Type":"application/json"},
+        body:JSON.stringify({
+          model:"claude-sonnet-4-20250514",
+          max_tokens:6000,
+          tools:[{type:"web_search_20250305",name:"web_search"}],
+          messages:[{role:"user",content:buildPrompt()}],
+        }),
+      });
+
+      if(!res.ok){
+        let errBody="";
+        try{ errBody=await res.text(); }catch(e){}
+        let errMsg=`HTTP ${res.status}`;
+        if(res.status===401) errMsg="Error 401: API key inválida o no autorizada. Revisa la configuración.";
+        else if(res.status===429) errMsg="Error 429: Demasiadas solicitudes. Espera unos segundos y reintenta.";
+        else if(res.status===500) errMsg="Error 500: Error interno del servidor de Anthropic. Reintenta en unos momentos.";
+        else if(errBody) errMsg+=": "+errBody.slice(0,200);
+        throw new Error(errMsg);
+      }
+
+      const data=await res.json();
+      if(data.error) throw new Error(`API Error: ${data.error.message||"Error desconocido de la API"}`);
+
+      const result=parseAPIResponse(data);
+      setPicks(result.picks);
+      setBroken(result.brokenOdds);
+      setSummary(result.summary);
+      setLastScan(NOW_TS());
+      setScanN(n=>n+1);
+      pushLog(`✓ ${result.picks.length} picks · ${result.brokenOdds.length} cuotas rotas`,"ok");
+      if(result.summary) pushLog(result.summary,"info");
+      const vb=result.picks.filter(p=>p.type==="value_bet");
+      if(vb.length) pushLog(`🎯 ${vb.length} value bet(s)`,"ok");
+      if(result.brokenOdds.length) pushLog(`⚡ ${result.brokenOdds.length} cuota(s) rota(s)`,"warn");
+      const hot=result.picks.filter(p=>p.stake>=8);
+      if(hot.length) pushLog(`🔥 ${hot.length} pick(s) stake 8+`,"warn");
+    }catch(err){
+      const msg=err.message||"Error desconocido";
+      setError(msg);
+      pushLog("ERROR: "+msg.split("\n")[0],"err");
+    }finally{
+      setScanning(false);
+    }
+  },[scanning]);
+
+  useEffect(()=>{
+    clearTimeout(timerRef.current);
+    clearInterval(cdRef.current);
+    if(!autoOn){setCountdown(0);return;}
+    const ms=INTERVALS[autoIdx].ms;
+    const schedule=()=>{
+      nextRef.current=Date.now()+ms;
+      cdRef.current=setInterval(()=>setCountdown(Math.max(0,Math.round((nextRef.current-Date.now())/1000))),500);
+      timerRef.current=setTimeout(()=>{clearInterval(cdRef.current);doScan().then(schedule);},ms);
+    };
+    schedule();
+    return()=>{clearTimeout(timerRef.current);clearInterval(cdRef.current);};
+  },[autoOn,autoIdx,doScan]);
+
+  const valuePicks=picks.filter(p=>p.type==="value_bet");
+  const comboPicks=picks.filter(p=>p.type==="combined");
+  const hotPicks=picks.filter(p=>p.stake>=7);
+
+  const TABS=[
+    {id:"all",label:"TODOS",count:picks.length,color:"var(--bl)"},
+    {id:"value",label:"VALUE",count:valuePicks.length,color:"var(--gr)"},
+    {id:"combined",label:"COMBIS",count:comboPicks.length,color:"var(--ye)"},
+    {id:"hot",label:"🔥 TOP",count:hotPicks.length,color:"var(--or)"},
+    {id:"broken",label:"⚡ ROTAS",count:broken.length,color:"var(--re)"},
+  ];
+
+  const shown=tab==="all"?picks:tab==="value"?valuePicks:tab==="combined"?comboPicks:tab==="hot"?hotPicks:[];
+
+  return <>
+    <div style={{minHeight:"100vh",background:"var(--bg)",maxWidth:600,margin:"0 auto"}}>
+
+      {/* HEADER */}
+      <div style={{background:"linear-gradient(180deg,#0c0c1e,var(--bg))",
+        borderBottom:"1px solid var(--b1)",padding:"11px 13px 9px",
+        position:"sticky",top:0,zIndex:50}}>
+        <div style={{display:"flex",alignItems:"center",justifyContent:"space-between",marginBottom:9}}>
+          <div style={{display:"flex",alignItems:"center",gap:9}}>
+            <img src={LOGO_SRC} alt="BarandaBrain" style={{
+              width:42,height:42,borderRadius:10,flexShrink:0,
+              boxShadow:"0 0 16px #3b82f640",objectFit:"cover"
+            }}/>
+            <div>
+              <div style={{fontFamily:"var(--fd)",fontSize:20,fontWeight:900,letterSpacing:.5,color:"#fff",lineHeight:1}}>
+                BARANDA<span style={{color:"var(--bl)"}}>BRAIN</span>
+                <span style={{fontSize:8,color:"var(--bl)",marginLeft:6,letterSpacing:2,
+                  background:"var(--bl)15",border:"1px solid var(--bl)25",
+                  borderRadius:3,padding:"1px 5px",verticalAlign:"middle"}}>AI LIVE</span>
+              </div>
+              <div style={{fontSize:8,color:"var(--di)",letterSpacing:1,marginTop:1}}>{TODAY_FULL.toUpperCase()}</div>
+            </div>
+          </div>
+
+          <div style={{display:"flex",gap:5,alignItems:"center"}}>
+            <div style={{display:"flex",background:"var(--s1)",borderRadius:5,border:"1px solid var(--b1)",overflow:"hidden"}}>
+              {INTERVALS.map((iv,i)=>(
+                <button key={i} onClick={()=>setAutoIdx(i)} style={{
+                  background:autoIdx===i?"var(--bl)18":"transparent",
+                  border:"none",
+                  borderRight:i<2?"1px solid var(--b1)":"none",
+                  padding:"4px 8px",
+                  color:autoIdx===i?"var(--bl)":"var(--di)",
+                  fontSize:9,cursor:"pointer",fontFamily:"var(--fm)",fontWeight:700
+                }}>{iv.label}</button>
+              ))}
+            </div>
+            <button onClick={()=>setAutoOn(a=>!a)} style={{
+              background:autoOn?"var(--gr)15":"var(--s1)",
+              border:`1px solid ${autoOn?"var(--gr)35":"var(--b1)"}`,
+              borderRadius:5,padding:"4px 9px",
+              color:autoOn?"var(--gr)":"var(--mu)",
+              fontSize:9,cursor:"pointer",fontWeight:800,letterSpacing:1,
+              display:"flex",alignItems:"center",gap:4,fontFamily:"var(--fm)"}}>
+              <Dot color={autoOn?"var(--gr)":"var(--mu)"} blink={autoOn}/>AUTO
+            </button>
+            <button onClick={doScan} disabled={scanning} style={{
+              background:scanning?"var(--s1)":"linear-gradient(135deg,var(--bl),var(--pu))",
+              border:"none",borderRadius:7,padding:"6px 13px",
+              color:scanning?"var(--di)":"#fff",
+              fontSize:10,fontWeight:900,cursor:scanning?"default":"pointer",
+              letterSpacing:1,fontFamily:"var(--fd)",
+              boxShadow:scanning?"none":"0 0 14px var(--bl)40",
+              transition:"all .2s"}}>
+              {scanning?"..." : "⚡ SCAN"}
+            </button>
+          </div>
+        </div>
+        <StatusBar scanning={scanning} lastScan={lastScan} autoOn={autoOn} countdown={countdown}/>
+      </div>
+
+      {/* ALERTS */}
+      {broken.length>0&&tab!=="broken"&&(
+        <button onClick={()=>setTab("broken")} style={{
+          width:"100%",textAlign:"left",cursor:"pointer",
+          background:"var(--re)08",border:"none",
+          borderBottom:"1px solid var(--re)22",
+          padding:"7px 13px",display:"flex",alignItems:"center",gap:8}}>
+          <div style={{animation:"glowPulse 1.2s ease infinite"}}>
+            <Chip text={`⚡ ${broken.length} CUOTA${broken.length>1?"S":""} ROTA${broken.length>1?"S":""}`} color="var(--re)"/>
+          </div>
+          <span style={{fontSize:9,color:"var(--mu)",letterSpacing:1}}>TOCA PARA VER →</span>
+        </button>
+      )}
+      {hotPicks.length>0&&(tab==="all"||tab==="hot")&&(
+        <div style={{background:"var(--or)06",borderBottom:"1px solid var(--or)18",
+          padding:"6px 13px",display:"flex",alignItems:"center",gap:6}}>
+          <span style={{fontSize:9,color:"var(--or)",fontWeight:700,letterSpacing:1}}>
+            🔥 {hotPicks.length} PICK{hotPicks.length>1?"S":""} CON STAKE ≥7
+          </span>
+        </div>
+      )}
+      {summary&&(
+        <div style={{background:"var(--s1)",borderBottom:"1px solid var(--b1)",
+          padding:"8px 13px",fontSize:11,color:"var(--mu)",lineHeight:1.7}}>
+          <span style={{fontSize:8,color:"var(--bl)",letterSpacing:1}}>RESUMEN · </span>{summary}
+        </div>
+      )}
+
+      {/* TABS */}
+      <div style={{display:"flex",overflowX:"auto",background:"var(--s1)",
+        borderBottom:"1px solid var(--b1)",padding:"0 4px",
+        position:"sticky",top:82,zIndex:40}}>
+        {TABS.map(tc=>(
+          <button key={tc.id} onClick={()=>setTab(tc.id)} style={{
+            background:"transparent",border:"none",
+            borderBottom:`2px solid ${tab===tc.id?tc.color:"transparent"}`,
+            padding:"7px 10px",cursor:"pointer",whiteSpace:"nowrap",
+            color:tab===tc.id?tc.color:"var(--di)",
+            fontSize:9,fontWeight:tab===tc.id?900:400,
+            letterSpacing:1.5,fontFamily:"var(--fd)",transition:"color .2s",
+            display:"flex",alignItems:"center",gap:4}}>
+            {tc.label}
+            <span style={{background:tab===tc.id?tc.color+"18":"var(--s2)",
+              borderRadius:8,padding:"1px 5px",fontSize:8,
+              color:tab===tc.id?tc.color:"var(--di)",
+              fontFamily:"var(--fm)"}}>{tc.count}</span>
+          </button>
+        ))}
+      </div>
+
+      {/* CONTENT */}
+      <div style={{padding:"11px 11px",paddingBottom:76}}>
+        {!scanning&&picks.length===0&&broken.length===0&&!error&&(
+          <div style={{textAlign:"center",padding:"48px 20px",
+            background:"var(--s2)",borderRadius:12,
+            border:"1px dashed var(--b2)",marginTop:6}}>
+            <img src={LOGO_SRC} alt="BarandaBrain" style={{width:80,height:80,borderRadius:16,marginBottom:16,objectFit:"cover"}}/>
+            <div style={{fontFamily:"var(--fd)",fontSize:18,color:"var(--mu)",marginBottom:8,letterSpacing:1}}>
+              SISTEMA LISTO
+            </div>
+            <div style={{fontSize:11,color:"var(--di)",lineHeight:2,marginBottom:20}}>
+              Pulsa <strong style={{color:"var(--bl)"}}>⚡ SCAN</strong> para analizar partidos<br/>
+              de HOY con inteligencia artificial y búsqueda web<br/>
+              en tiempo real en todas las fuentes
+            </div>
+            <div style={{display:"flex",gap:5,flexWrap:"wrap",justifyContent:"center"}}>
+              {["Bet365","Winamax","Retabet","Pinnacle","Betfair","Sofascore","Flashscore","Reddit","Twitter/X"].map(s=>(
+                <span key={s} style={{fontSize:8,color:"var(--di)",background:"var(--s1)",
+                  border:"1px solid var(--b1)",borderRadius:3,padding:"2px 7px",letterSpacing:.5}}>{s}</span>
+              ))}
+            </div>
+          </div>
+        )}
+        {scanning&&<Spinner/>}
+        {error&&!scanning&&<ErrorBox msg={error}/>}
+        {tab!=="broken"&&(
+          <div style={{display:"flex",flexDirection:"column",gap:9}}>
+            {shown.map((p,i)=><PickCard key={p.id} item={p} idx={i}/>)}
+            {!scanning&&picks.length>0&&shown.length===0&&(
+              <div style={{textAlign:"center",padding:"28px 0",fontSize:10,color:"var(--di)",letterSpacing:2}}>
+                SIN PICKS EN ESTA CATEGORÍA
+              </div>
+            )}
+          </div>
+        )}
+        {tab==="broken"&&(
+          <div style={{display:"flex",flexDirection:"column",gap:9}}>
+            {broken.map((b,i)=><BrokenCard key={b.id} item={b} idx={i}/>)}
+            {!scanning&&broken.length===0&&picks.length>0&&(
+              <div style={{textAlign:"center",padding:"28px 0",fontSize:10,color:"var(--di)",letterSpacing:2}}>
+                SIN CUOTAS ROTAS DETECTADAS
+              </div>
+            )}
+          </div>
+        )}
+      </div>
+
+      {/* BOTTOM BAR */}
+      <div style={{position:"fixed",bottom:0,left:"50%",transform:"translateX(-50%)",
+        width:"100%",maxWidth:600,
+        background:"linear-gradient(0deg,var(--bg) 85%,transparent)",
+        padding:"8px 13px 10px",borderTop:"1px solid var(--b1)"}}>
+        <div style={{display:"flex",gap:14,justifyContent:"space-between",alignItems:"center"}}>
+          <div style={{display:"flex",gap:12,fontSize:9,color:"var(--di)",letterSpacing:1}}>
+            {[
+              {l:"PICKS",v:picks.length,c:"var(--bl)"},
+              {l:"VALUE",v:valuePicks.length,c:"var(--gr)"},
+              {l:"ROTAS",v:broken.length,c:"var(--re)"},
+              {l:"SCANS",v:scanN,c:"var(--mu)"},
+            ].map((s,i)=>(
+              <div key={i} style={{textAlign:"center"}}>
+                <div style={{fontFamily:"var(--fm)",fontSize:14,fontWeight:800,color:s.v>0?s.c:"var(--di)",lineHeight:1}}>{s.v}</div>
+                <div style={{fontSize:7,letterSpacing:1}}>{s.l}</div>
+              </div>
+            ))}
+          </div>
+          {log.length>0&&(
+            <div style={{flex:1,overflow:"hidden",textAlign:"right",
+              fontSize:9,color:log[0].color,letterSpacing:.3,
+              textOverflow:"ellipsis",whiteSpace:"nowrap"}}>
+              {log[0].ts} · {log[0].msg}
+            </div>
+          )}
+        </div>
+      </div>
+    </div>
+  </>;
+}
+
+ReactDOM.createRoot(document.getElementById("root")).render(<App/>);
+</script>
+</body>
+</html>
